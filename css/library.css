@@ -1,0 +1,402 @@
+/* Library screens: home (js/home-view.js), document (js/document-view.js), page (js/page-view.js).
+ * Prefix: lib-. Colours come from the variables in styles.css, so light and dark mode both work.
+ * Touch targets are at least 44px. */
+
+/* Red text (Delete). The shared light-mode red (--bad) is only 4.3:1 on the grey sheet buttons, so
+ * light mode uses a darker red (6.5:1 on white, 5.7:1 on grey). Dark mode's red already passes. */
+:root { --lib-danger-text: #b91c1c; }
+@media (prefers-color-scheme: dark) {
+  :root { --lib-danger-text: var(--bad); }
+}
+
+/* ---------- shared bits ---------- */
+.lib-status[hidden] { display: none; }
+.lib-loading { display: flex; justify-content: center; padding: 72px 0; }
+.lib-empty p { max-width: 340px; margin: 0 auto; }
+.lib-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+/* Bottom sheet actions (Rename, Delete, Move earlier…) */
+.lib-sheet-actions { display: flex; flex-direction: column; gap: 8px; }
+.lib-sheet-btn {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--card-2);
+  color: var(--text);
+  font-weight: 600;
+  text-align: left;
+}
+.lib-sheet-btn:active { opacity: 0.8; }
+.lib-sheet-btn:disabled { opacity: 0.4; }
+.lib-sheet-btn.lib-danger { color: var(--lib-danger-text); }
+
+/* ---------- home ---------- */
+.lib-app-title { padding-left: 12px; font-size: 20px; }
+.lib-home-body { padding-bottom: calc(120px + var(--safe-bottom)); } /* room for the floating buttons */
+
+/* "Add to Home Screen first" (only in a Safari tab on iPhone). */
+.lib-install {
+  margin: 2px 0 14px;
+  padding: 14px 16px 4px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--text);
+}
+.lib-install-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 17px;
+}
+.lib-install-title .icon { width: 22px; height: 22px; margin-top: 1px; color: var(--accent); }
+.lib-install-text { margin-top: 6px; font-size: 15px; }
+.lib-install-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 44px;
+  min-height: 44px;
+  margin-left: -10px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--accent); /* 5.2:1 on the light card, 4.6:1 on the dark card */
+  font-weight: 650;
+  font-size: 16px;
+}
+.lib-install-toggle:active { background: var(--card-2); }
+.lib-install-toggle:focus-visible { outline: 3px solid var(--accent); outline-offset: 0; }
+.lib-install-toggle .icon { width: 18px; height: 18px; transition: transform 0.2s; }
+.lib-install-toggle[aria-expanded="true"] .icon { transform: rotate(90deg); }
+.lib-install-steps { margin: 0 0 12px; padding-left: 22px; font-size: 15px; }
+.lib-install-steps li + li { margin-top: 6px; }
+
+.lib-search { position: relative; margin: 2px 0 14px; }
+.lib-search > .icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  width: 20px;
+  height: 20px;
+  margin-top: -10px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.lib-search-input { padding-left: 44px; -webkit-appearance: none; appearance: none; }
+.lib-search-input::-webkit-search-decoration { -webkit-appearance: none; }
+
+.lib-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+@media (min-width: 720px) {
+  .lib-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.lib-card {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.lib-card-open {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 100px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 4px 10px 10px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  -webkit-touch-callout: none;
+}
+.lib-card-open:active { background: var(--card-2); }
+.lib-card-open:focus-visible, .lib-card-more:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+.lib-cover {
+  flex: 0 0 auto;
+  width: 60px;
+  height: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--card-2);
+  color: var(--muted);
+  overflow: hidden;
+}
+.lib-cover-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center; /* the top of a page says most about it */
+  display: block;
+  pointer-events: none;
+  -webkit-touch-callout: none;
+}
+.lib-cover.lib-thumb-loaded > .icon { display: none; }
+.lib-card-text { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.lib-card-name {
+  font-weight: 650;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+}
+.lib-card-meta { color: var(--muted); font-size: 14px; }
+.lib-card-more { flex: 0 0 auto; margin-right: 6px; color: var(--muted); }
+
+.lib-no-results { padding-top: 32px; }
+.lib-no-results p { margin-bottom: 14px; overflow-wrap: anywhere; }
+
+/* Floating buttons: "Add photos" (secondary) next to the big "Scan" (.fab from styles.css). */
+.lib-fabs {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(18px + var(--safe-bottom));
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  padding: 0 max(18px, var(--safe-right)) 0 max(18px, var(--safe-left));
+  pointer-events: none; /* only the buttons catch taps, not the strip between them */
+  z-index: 3;
+}
+.lib-fabs[hidden] { display: none; }
+.lib-fabs > * { pointer-events: auto; }
+.lib-fabs .fab { position: static; }
+.lib-fab-secondary {
+  min-height: 52px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  font-weight: 650;
+  font-size: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: var(--shadow);
+}
+.lib-fab-secondary:active { transform: scale(0.97); }
+.lib-fab-secondary .icon { width: 22px; height: 22px; }
+
+/* ---------- document ---------- */
+.lib-title-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+.lib-title-btn:active { background: var(--card-2); }
+/* The whole default name ("Scan 12 Dec 2026 14.35") must show: its time tells same-day scans apart.
+ * A little smaller than other titles so it fits on one line on a 390 px iPhone; longer names wrap
+ * to a second line before they are cut off. */
+.lib-title-text {
+  min-width: 0;
+  overflow: hidden;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.lib-title-btn .icon { width: 16px; height: 16px; color: var(--muted); }
+
+.lib-doc-body { padding-top: 10px; }
+.lib-doc-meta { margin: 0 2px 12px; }
+
+.lib-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); /* 2 columns on a phone */
+  gap: 14px 12px;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+@media (min-width: 700px) {
+  .lib-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+}
+.lib-tile {
+  position: relative;
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none; /* no "Save image" menu on long-press */
+  touch-action: manipulation;
+}
+.lib-tile:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.lib-tile-thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 3 / 4; /* fixed height: no jumps while thumbnails load */
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--muted);
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  transition: transform 0.15s;
+}
+.lib-tile:active .lib-tile-thumb { transform: scale(0.97); }
+.lib-tile-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none; /* the long-press belongs to the tile, not the picture */
+  -webkit-touch-callout: none;
+}
+.lib-tile-thumb > .icon { display: none; width: 36px; height: 36px; }
+.lib-thumb-missing .lib-tile-thumb > .icon { display: block; }
+.lib-tile-num {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  pointer-events: none;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+
+/* Reordering: the lifted tile's slot becomes the placeholder; a copy follows the finger. */
+.lib-grid.lib-dragging { cursor: grabbing; }
+.lib-tile-source .lib-tile-thumb {
+  border: 2px dashed var(--accent);
+  background: var(--accent-soft);
+  box-shadow: none;
+  transform: none;
+}
+.lib-tile-source .lib-tile-thumb > *,
+.lib-tile-source .lib-tile-num { visibility: hidden; }
+.lib-drag-ghost {
+  position: fixed;
+  z-index: 30;
+  margin: 0;
+  pointer-events: none;
+  will-change: transform;
+  transform-origin: center center;
+}
+.lib-drag-ghost .lib-tile-thumb {
+  transform: none;
+  border-color: var(--accent);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.32);
+}
+.lib-drag-ghost-drop { transition: transform 0.18s ease-out; }
+
+/* ---------- page ---------- */
+.lib-viewer {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--card-2);
+  touch-action: none; /* our own double-tap zoom, pan and swipe */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.lib-viewer.lib-zoomed { cursor: grab; }
+.lib-photo {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: none;
+  max-height: none;
+  transform-origin: 0 0; /* page-view.js scales from the top-left corner while pinching */
+  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.2);
+  pointer-events: none;
+  -webkit-touch-callout: none;
+}
+.lib-photo.lib-animating { transition: width 0.2s ease, height 0.2s ease, transform 0.2s ease; }
+.lib-photo.lib-leaving { opacity: 0; transition: opacity 0.18s ease, transform 0.18s ease; }
+.lib-viewer-msg {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  top: 50%;
+  transform: translateY(-50%);
+  text-align: center;
+}
+.lib-viewer-busy {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.lib-nav-btn {
+  position: absolute;
+  top: 50%;
+  margin-top: calc(var(--tap) / -2);
+  z-index: 2;
+  background: var(--card);
+  box-shadow: var(--shadow);
+  opacity: 0.92;
+  transition: opacity 0.3s ease;
+}
+.lib-nav-btn:active { background: var(--card-2); }
+/* ‹ › fade out a moment after a page appears (a tap on the page brings them back) and hide while
+ * zoomed, so they don't sit on the page's text. While fading out (0.3 s) they can still be tapped;
+ * once invisible, taps go to the page. Still in the accessibility tree for VoiceOver, and shown
+ * again when they get keyboard focus. */
+.lib-viewer.lib-nav-fading .lib-nav-btn { opacity: 0; }
+.lib-viewer.lib-nav-faded .lib-nav-btn,
+.lib-viewer.lib-zoomed .lib-nav-btn { opacity: 0; pointer-events: none; }
+.lib-viewer .lib-nav-btn:focus-visible { opacity: 0.92; pointer-events: auto; }
+/* Brought back by a tap on the page: visible at once, but no taps for a moment (page-view.js
+ * armNav), so that tap (or a double tap to zoom) doesn't also turn the page. After the rule above. */
+.lib-viewer.lib-nav-arming .lib-nav-btn { pointer-events: none; }
+.lib-nav-btn:disabled { opacity: 0; pointer-events: none; }
+.lib-nav-prev { left: max(8px, var(--safe-left)); }
+.lib-nav-next { right: max(8px, var(--safe-right)); }
+.lib-page-actions { gap: 2px; }
+.lib-page-actions .tool-btn { min-width: 0; padding: 0 2px; }
+.lib-tool-danger { color: var(--lib-danger-text); }
+
+@media (prefers-reduced-motion: reduce) {
+  .lib-photo.lib-animating, .lib-photo.lib-leaving, .lib-drag-ghost-drop, .lib-tile-thumb,
+  .lib-nav-btn, .lib-install-toggle .icon { transition: none; }
+}

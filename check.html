@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- Privacy lock: the app may only load its own files and never send data to other sites. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' blob: data:; media-src 'self' blob: mediastream:; style-src 'self' 'unsafe-inline'; connect-src 'self' blob: data:; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <title>Pocket Scanner – System check</title>
+  <meta name="description" content="Scan documents on your phone. Works offline; nothing is uploaded.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Scanner">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#f5f7fb" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f1115" media="(prefers-color-scheme: dark)">
+  <link rel="stylesheet" href="css/check.css">
+</head>
+<body>
+  <!-- "A new version is ready": js/pwa.js builds that card at the bottom of the page. -->
+
+  <header class="check-header">
+    <!-- The Home Screen app has no browser Back button, so this is the way back. -->
+    <a class="btn btn-secondary back-btn" href="./"><span aria-hidden="true" class="back-arrow">‹</span> Back to the app</a>
+    <div class="check-title">
+      <img src="icons/icon-192.png" alt="" class="logo">
+      <div>
+        <h1>Pocket Scanner</h1>
+        <p class="sub">System check <span id="app-version"></span></p>
+      </div>
+    </div>
+  </header>
+
+  <main class="content">
+    <section id="install-tip" class="card tip" hidden>
+      <h2>Add to Home Screen first</h2>
+      <ol>
+        <li>Tap the <strong>Share</strong> button <span aria-hidden="true">(square with an arrow ↑)</span> in Safari's toolbar. On newer iOS it may be inside the <strong>⋯</strong> menu.</li>
+        <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+        <li>Make sure <strong>Open as Web App</strong> is on, then tap <strong>Add</strong>.</li>
+        <li>Open <strong>Scanner</strong> from your Home Screen and run these checks there.</li>
+      </ol>
+      <p class="muted">The Home Screen app keeps its own storage, separate from Safari. Always scan from the Home Screen app.</p>
+    </section>
+
+    <section class="card">
+      <h2>Automatic checks</h2>
+      <ul class="checks" id="auto-checks"></ul>
+      <div id="offline-progress" class="progress" hidden>
+        <div class="progress-bar"><div id="offline-bar"></div></div>
+        <p id="offline-text" class="muted"></p>
+        <button id="offline-awake" class="btn btn-secondary btn-wide" hidden>Keep screen on while downloading</button>
+      </div>
+      <button id="offline-retry" class="btn btn-wide" hidden>Try again</button>
+    </section>
+
+    <section class="card">
+      <h2>Tap to test</h2>
+      <p class="muted">Tap each button. Green means it works on your phone.</p>
+
+      <div class="test" id="test-camera">
+        <div class="test-head">
+          <div><h3>Camera</h3><p class="result" data-result>Not tested yet</p></div>
+          <button class="btn" data-run>Test camera</button>
+        </div>
+        <div class="camera-box" hidden>
+          <video id="cam-video" autoplay playsinline muted></video>
+          <button class="btn btn-secondary" id="cam-stop">Stop camera</button>
+        </div>
+        <!-- Same help as the camera screen (js/camera-view.js). -->
+        <div class="help" id="camera-help" hidden>
+          <h4>Camera is blocked</h4>
+          <ol>
+            <li>Tapped “Don't Allow” by mistake? Close Scanner completely (swipe up from the bottom of the screen and push it away), open it again and tap “Allow”.</li>
+            <li>Still blocked? Open the Settings app → Apps → Safari → Camera, choose “Ask”, then close and reopen Scanner.</li>
+          </ol>
+          <p class="muted small">This Safari setting is for all websites, not just Scanner.</p>
+          <p id="camera-help-tab" hidden>In Safari: tap “aA” (or “⋯”) next to the address → Website Settings → Camera → Allow, then reload the page.</p>
+        </div>
+      </div>
+
+      <div class="test" id="test-photo">
+        <div class="test-head">
+          <div><h3>Full-size photo</h3><p class="result" data-result>Not tested yet</p></div>
+          <button class="btn" data-run>Test photo</button>
+        </div>
+      </div>
+
+      <div class="test" id="test-opencv">
+        <div class="test-head">
+          <div><h3>Edge detection engine</h3><p class="result" data-result>Not tested yet</p></div>
+          <button class="btn" data-run>Test</button>
+        </div>
+      </div>
+
+      <div class="test" id="test-ocr">
+        <div class="test-head">
+          <div><h3>Text reader (OCR)</h3><p class="result" data-result>Not tested yet</p></div>
+          <button class="btn" data-run>Test</button>
+        </div>
+      </div>
+
+      <div class="test" id="test-pdf">
+        <div class="test-head">
+          <div><h3>PDF + Share sheet</h3><p class="result" data-result>Not tested yet</p></div>
+          <button class="btn" data-run>Make PDF</button>
+        </div>
+        <button class="btn btn-wide" id="pdf-share" hidden>Share PDF…</button>
+      </div>
+
+      <div class="test" id="test-storage">
+        <div class="test-head">
+          <div><h3>Keep my data</h3><p class="result" data-result>Not tested yet</p></div>
+          <button class="btn" data-run>Ask iPhone</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Send me the results</h2>
+      <p class="muted">After the tests, tap this and paste the report into our chat.</p>
+      <button class="btn btn-wide" id="copy-report">Copy report</button>
+      <p class="result" id="copy-status"></p>
+    </section>
+
+    <p class="footer muted">Everything runs on your phone. No photos or documents are ever uploaded.</p>
+  </main>
+
+  <script src="js/pwa.js"></script>
+  <script src="js/check.js"></script>
+</body>
+</html>

@@ -17,111 +17,72 @@
   <meta name="theme-color" content="#f5f7fb" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0f1115" media="(prefers-color-scheme: dark)">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="css/ui.css">
+  <link rel="stylesheet" href="css/library.css">
+  <link rel="stylesheet" href="css/camera.css">
+  <link rel="stylesheet" href="css/editor.css">
+  <link rel="stylesheet" href="css/export.css">
+  <link rel="stylesheet" href="css/settings.css">
 </head>
 <body>
-  <div id="update-banner" class="banner" hidden>
-    <span>A new version of Pocket Scanner is ready.</span>
-    <button id="update-btn" class="btn btn-small">Update</button>
+  <!-- Shown while the app starts; app.js removes it. -->
+  <div id="splash" class="splash" role="status">
+    <img src="icons/icon-192.png" alt="">
+    <div class="spinner" aria-hidden="true"></div>
+    <p class="muted" id="splash-text">Opening Pocket Scanner…</p>
   </div>
 
-  <header class="topbar">
-    <img src="icons/icon-192.png" alt="" class="logo">
-    <div>
-      <h1>Pocket Scanner</h1>
-      <p class="sub">Stage 0 · System check <span id="app-version"></span></p>
-    </div>
-  </header>
+  <!-- "A new version is ready": js/pwa.js builds that card and shows it on the Home screen only. -->
 
-  <main class="content">
-    <section id="install-tip" class="card tip" hidden>
-      <h2>Add to Home Screen first</h2>
-      <ol>
-        <li>Tap the <strong>Share</strong> button <span aria-hidden="true">(square with an arrow ↑)</span> in Safari's toolbar. On newer iOS it may be inside the <strong>⋯</strong> menu.</li>
-        <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
-        <li>Make sure <strong>Open as Web App</strong> is on, then tap <strong>Add</strong>.</li>
-        <li>Open <strong>Scanner</strong> from your Home Screen and run these checks there.</li>
-      </ol>
-      <p class="muted">The Home Screen app keeps its own storage, separate from Safari. Always scan from the Home Screen app.</p>
-    </section>
+  <!-- One container per screen. js/app.js shows one at a time; each view renders inside its own. -->
+  <section class="screen" id="screen-home" hidden></section>
+  <section class="screen" id="screen-document" hidden></section>
+  <section class="screen" id="screen-page" hidden></section>
+  <section class="screen" id="screen-camera" hidden></section>
+  <section class="screen" id="screen-crop" hidden></section>
+  <section class="screen" id="screen-filters" hidden></section>
+  <section class="screen" id="screen-export" hidden></section>
+  <section class="screen" id="screen-settings" hidden></section>
 
-    <section class="card">
-      <h2>Automatic checks</h2>
-      <ul class="checks" id="auto-checks"></ul>
-      <div id="offline-progress" class="progress" hidden>
-        <div class="progress-bar"><div id="offline-bar"></div></div>
-        <p id="offline-text" class="muted"></p>
-        <button id="offline-awake" class="btn btn-secondary btn-wide" hidden>Keep screen on while downloading</button>
-      </div>
-      <button id="offline-retry" class="btn btn-wide" hidden>Try again</button>
-    </section>
+  <div id="overlay-root"></div>
+  <div id="toast-root" aria-live="polite"></div>
 
-    <section class="card">
-      <h2>Tap to test</h2>
-      <p class="muted">Tap each button. Green means it works on your phone.</p>
-
-      <div class="test" id="test-camera">
-        <div class="test-head">
-          <div><h3>Camera</h3><p class="result" data-result>Not tested yet</p></div>
-          <button class="btn" data-run>Test camera</button>
-        </div>
-        <div class="camera-box" hidden>
-          <video id="cam-video" autoplay playsinline muted></video>
-          <button class="btn btn-secondary" id="cam-stop">Stop camera</button>
-        </div>
-        <div class="help" id="camera-help" hidden>
-          <h4>Camera is blocked. Here's how to allow it:</h4>
-          <ol>
-            <li>Open the iPhone <strong>Settings</strong> app.</li>
-            <li>Tap <strong>Apps</strong>, then <strong>Safari</strong>. (On older iOS, Safari is in the main Settings list.)</li>
-            <li>Scroll to <strong>Settings for Websites</strong> and tap <strong>Camera</strong>.</li>
-            <li>Choose <strong>Ask</strong> or <strong>Allow</strong>.</li>
-            <li>Come back here, close the app fully (swipe it up in the app switcher), open it again and tap <em>Test camera</em>.</li>
-          </ol>
-          <p class="muted">If you're in a Safari tab instead: tap the <strong>aA</strong> or <strong>⋯</strong> button next to the address, then <strong>Website Settings → Camera → Allow</strong>.</p>
-        </div>
-      </div>
-
-      <div class="test" id="test-opencv">
-        <div class="test-head">
-          <div><h3>Edge detection engine</h3><p class="result" data-result>Not tested yet</p></div>
-          <button class="btn" data-run>Test</button>
-        </div>
-      </div>
-
-      <div class="test" id="test-ocr">
-        <div class="test-head">
-          <div><h3>Text reader (OCR)</h3><p class="result" data-result>Not tested yet</p></div>
-          <button class="btn" data-run>Test</button>
-        </div>
-      </div>
-
-      <div class="test" id="test-pdf">
-        <div class="test-head">
-          <div><h3>PDF + Share sheet</h3><p class="result" data-result>Not tested yet</p></div>
-          <button class="btn" data-run>Make PDF</button>
-        </div>
-        <button class="btn btn-wide" id="pdf-share" hidden>Share PDF…</button>
-      </div>
-
-      <div class="test" id="test-storage">
-        <div class="test-head">
-          <div><h3>Keep my data</h3><p class="result" data-result>Not tested yet</p></div>
-          <button class="btn" data-run>Ask iPhone</button>
-        </div>
-      </div>
-    </section>
-
-    <section class="card">
-      <h2>Send me the results</h2>
-      <p class="muted">After the tests, tap this and paste the report into our chat.</p>
-      <button class="btn btn-wide" id="copy-report">Copy report</button>
-      <p class="result" id="copy-status"></p>
-    </section>
-
-    <p class="footer muted">Everything runs on your phone. No photos or documents are ever uploaded.</p>
-  </main>
+  <!-- Icon set. Use: <svg class="icon"><use href="#i-camera"></use></svg> (js/ui.js icon('camera')). -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false">
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h2l1.5-2h6l1.5 2h2A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+    <symbol id="i-photos" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5-9 9"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+    <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></symbol>
+    <symbol id="i-crop" viewBox="0 0 24 24"><path d="M6 2.5V17a1 1 0 0 0 1 1h14.5"/><path d="M2.5 6H17a1 1 0 0 1 1 1v14.5"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12M7.5 7.5L12 3l4.5 4.5"/><path d="M7 11H5.5a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5H17"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19.5h14"/></symbol>
+    <symbol id="i-flash" viewBox="0 0 24 24"><path d="M13 2.5L5 13.5h6l-1 8 8-11h-6z"/></symbol>
+    <symbol id="i-flash-off" viewBox="0 0 24 24"><path d="M13 2.5L5 13.5h6l-1 8 8-11h-6z"/><path d="M3 3l18 18"/></symbol>
+    <symbol id="i-auto" viewBox="0 0 24 24"><path d="M8 17l4-10 4 10M9.4 13.5h5.2"/><path d="M4.5 7.5a9 9 0 0 1 15 0M19.5 16.5a9 9 0 0 1-15 0"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol>
+    <symbol id="i-pages" viewBox="0 0 24 24"><rect x="7" y="3" width="13" height="16" rx="2"/><path d="M4 7v12a2 2 0 0 0 2 2h10"/></symbol>
+    <symbol id="i-retake" viewBox="0 0 24 24"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h2l1.5-2h6l1.5 2h2A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><path d="M15 13a3 3 0 1 1-1-2.24"/><path d="M15 9.5v2h-2"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></symbol>
+    <symbol id="i-grip" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+    <symbol id="i-sort" viewBox="0 0 24 24"><path d="M7 4v16M3.5 7.5L7 4l3.5 3.5"/><path d="M17 20V4M13.5 16.5L17 20l3.5-3.5"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+    <symbol id="i-name" viewBox="0 0 24 24"><path d="M3 18l4.5-12L12 18M4.7 13.5h5.6"/><path d="M14.5 9.5h6M14.5 14h6M14.5 18.5h4"/></symbol>
+    <symbol id="i-reverse" viewBox="0 0 24 24"><path d="M4 8h14M14.5 4.5L18 8l-3.5 3.5"/><path d="M20 16H6M9.5 12.5L6 16l3.5 3.5"/></symbol>
+  </svg>
 
   <script src="js/pwa.js"></script>
-  <script src="js/check.js"></script>
+  <script type="module" src="js/app.js"></script>
 </body>
 </html>

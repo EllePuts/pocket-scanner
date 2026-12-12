@@ -1,0 +1,127 @@
+/* Settings screen (js/settings-view.js). Prefix: set- */
+
+.set-body { padding-bottom: calc(32px + var(--safe-bottom)); }
+.set-section { margin: 8px 0 24px; }
+.set-heading {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  margin: 0 4px 8px;
+}
+.set-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 60px;
+  padding: 12px 16px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-bottom-width: 0;
+}
+/* Rows of one section form a rounded card. */
+.set-group > .set-row:first-child { border-top-left-radius: var(--radius); border-top-right-radius: var(--radius); }
+.set-group > .set-row:last-child { border-bottom-width: 1px; border-bottom-left-radius: var(--radius); border-bottom-right-radius: var(--radius); }
+.set-row-block { flex-direction: column; align-items: stretch; }
+.set-row-text { min-width: 0; flex: 1 1 auto; }
+.set-label { display: block; font-weight: 600; }
+.set-hint { display: block; color: var(--muted); font-size: 14px; margin-top: 2px; }
+.set-note { color: var(--muted); font-size: 14px; margin: 10px 4px 0; }
+.set-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.set-segmented { margin-top: 10px; }
+.set-diag { min-height: 200px; padding: 10px; font: 13px/1.4 ui-monospace, Menlo, Consolas, monospace; }
+
+/* A switch row is a <label>: the whole row (at least 60 px tall) toggles the switch. */
+.set-row-switch {
+  cursor: pointer;                 /* also makes older iOS deliver taps on the label */
+  -webkit-user-select: none;
+  user-select: none;
+}
+.set-row-switch:active { background: var(--card-2); }
+
+/* iOS-style switch built from a checkbox. The box itself is 44 px tall (a full tap target); the
+   visible 52×32 track is drawn by ::before and the knob by ::after. */
+.set-switch {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 0 0 auto;
+  width: 52px;
+  height: 44px;
+  border-radius: 999px;
+  background: transparent;
+  position: relative;
+  margin: 0;
+  cursor: pointer;
+}
+.set-switch::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 6px;
+  width: 52px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--border);
+  transition: background 0.2s;
+}
+.set-switch::after {
+  content: "";
+  position: absolute;
+  top: 8px;
+  left: 2px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  transition: transform 0.2s;
+}
+.set-switch:checked::before { background: var(--ok); }
+.set-switch:checked::after { transform: translateX(20px); }
+.set-switch:focus-visible { outline: none; }
+.set-switch:focus-visible::before { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .set-switch::before, .set-switch::after { transition: none; }
+}
+
+/* ---------- open-source licences sheet ---------- */
+.set-lic-intro { color: var(--muted); font-size: 15px; margin-bottom: 14px; }
+.set-lic-list { display: flex; flex-direction: column; gap: 10px; }
+.set-lic-item {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+}
+.set-lic-name { font-size: 17px; font-weight: 650; overflow-wrap: anywhere; }
+.set-lic-detail { color: var(--muted); font-size: 14px; margin-top: 2px; overflow-wrap: anywhere; }
+.set-lic-licence { font-size: 15px; margin-top: 4px; }
+.set-lic-details { margin: 4px 0 -8px; }
+.set-lic-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0 -6px;
+  padding: 0 6px;
+  border-radius: 10px;
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.set-lic-summary::-webkit-details-marker { display: none; }
+.set-lic-summary:active { background: var(--card-2); }
+.set-lic-chevron { width: 20px; height: 20px; transition: transform 0.2s; }
+.set-lic-details[open] .set-lic-chevron { transform: rotate(90deg); }
+.set-lic-text { font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; padding: 4px 0 6px; }
+.set-lic-text p + p { margin-top: 10px; }
+.set-lic-close { margin-top: 16px; }
+@media (prefers-reduced-motion: reduce) {
+  .set-lic-chevron { transition: none; }
+}

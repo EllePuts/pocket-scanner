@@ -1,0 +1,255 @@
+/* Shared overlays from js/ui.js: dialogs (confirm, prompt), progress, bottom sheets and toasts.
+ * Prefix: ui-. Colours come from the variables in styles.css, so light and dark mode both work.
+ * Overlays sit in #overlay-root and toasts in #toast-root (positioned by styles.css).
+ * Animations are short and switched off when the phone asks for reduced motion. */
+
+/* ---------- overlay: one per dialog/sheet, filling #overlay-root ---------- */
+.ui-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+.ui-overlay-center {
+  align-items: center;
+  justify-content: center;
+  padding: max(16px, var(--safe-top)) max(16px, var(--safe-right)) max(16px, var(--safe-bottom)) max(16px, var(--safe-left));
+}
+.ui-overlay-sheet {
+  align-items: flex-end;
+  justify-content: center;
+  padding-top: max(16px, var(--safe-top));
+}
+.ui-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  touch-action: none;
+}
+.ui-open > .ui-backdrop { opacity: 1; }
+
+/* ---------- centred dialog (confirm, prompt, progress) ---------- */
+.ui-dialog {
+  position: relative;
+  width: 100%;
+  max-width: 400px;
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 22px 20px 18px;
+  border-radius: 20px;
+  background: var(--card);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  opacity: 0;
+  transform: translateY(12px) scale(0.97);
+  transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.ui-open > .ui-dialog { opacity: 1; transform: none; }
+.ui-dialog:focus { outline: none; }
+.ui-dialog :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.ui-dialog-title {
+  font-size: 19px;
+  font-weight: 650;
+  margin: 0 0 6px;
+  overflow-wrap: anywhere;
+}
+.ui-dialog-message {
+  color: var(--muted);
+  white-space: pre-line;          /* callers may use \n for a second line */
+  overflow-wrap: anywhere;
+}
+.ui-dialog-input { margin-top: 14px; }
+.ui-dialog-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+}
+.ui-dialog-actions > .btn {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: var(--tap);
+  padding: 8px 12px;
+  white-space: normal;            /* long labels wrap instead of overflowing */
+  text-align: center;
+  line-height: 1.2;
+}
+/* White text needs a dark enough fill for 4.5:1 in both modes: in dark mode --accent (#3b82f6) and
+   --bad (#f87171) are light colours meant for text and lines (3.7:1 and 2.8:1 with white). */
+.ui-dialog-actions > .btn:not(.btn-secondary):not(.btn-ghost):not(.btn-danger) {
+  background: var(--accent-fill, var(--accent));
+  color: var(--accent-text, #fff);
+}
+.ui-dialog-actions > .btn-danger { background: var(--danger-fill, #dc2626); color: #fff; }
+/* Three or more choices (ui.choose): stacked, the main one on top. */
+.ui-dialog-stacked .ui-dialog-actions { flex-direction: column; }
+.ui-dialog-stacked .ui-dialog-actions > .btn { flex: 0 0 auto; width: 100%; }
+
+/* ---------- progress ---------- */
+.ui-progress .ui-dialog-title { margin-bottom: 16px; }
+.ui-progress-bar {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--card-2, var(--border));
+  overflow: hidden;
+}
+.ui-progress-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--accent);
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 0.25s ease;
+}
+.ui-progress-bar.ui-indeterminate .ui-progress-fill {
+  right: auto;
+  width: 35%;
+  transform: none;
+  animation: ui-busy 1.2s ease-in-out infinite;
+}
+@keyframes ui-busy {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(290%); }
+}
+.ui-progress-text {
+  margin-top: 12px;
+  min-height: 1.45em;
+  color: var(--muted);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;   /* "Page 7 of 120" doesn't jiggle while counting */
+  overflow-wrap: anywhere;
+}
+/* Quick jobs never flash a dialog: taps are blocked at once, but it only fades in after 150 ms. */
+.ui-overlay-progress.ui-open > .ui-backdrop,
+.ui-overlay-progress.ui-open > .ui-dialog { transition-delay: 0.15s; }
+
+/* ---------- bottom sheet ---------- */
+.ui-sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 560px;
+  max-height: 100%;
+  border-radius: 20px 20px 0 0;
+  background: var(--card);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  transform: translateY(100%);
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.ui-open > .ui-sheet { transform: none; }
+.ui-sheet.ui-dragging { transition: none; }
+.ui-sheet:focus { outline: none; }
+.ui-sheet :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.ui-sheet-header {
+  flex: 0 0 auto;
+  padding: 6px max(6px, var(--safe-right)) 0 max(16px, var(--safe-left));
+  touch-action: none;             /* the header is the swipe-down handle */
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: grab;
+}
+.ui-sheet-grabber {
+  width: 36px;
+  height: 5px;
+  margin: 0 auto 2px;
+  border-radius: 3px;
+  background: var(--border);
+}
+.ui-sheet-titlebar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--tap);
+}
+.ui-sheet-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 18px;
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ui-sheet-close { flex: 0 0 auto; color: var(--muted); }
+.ui-sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 4px max(16px, var(--safe-right)) calc(16px + var(--safe-bottom)) max(16px, var(--safe-left));
+}
+.ui-sheet-text { color: var(--muted); }
+
+/* ---------- toast ---------- */
+/* While a sheet or dialog is open the toast waits out of sight (js/ui.js holdToasts): it would
+   otherwise float over the panel's buttons. Hidden content takes no taps. */
+#toast-root.ui-toasts-held { visibility: hidden; }
+.ui-toast {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: max-content;
+  max-width: min(520px, calc(100% - 24px - var(--safe-left) - var(--safe-right)));
+  min-height: var(--tap);
+  /* Above the safe area, and above the screen's bottom bar / floating button (set by js/ui.js). */
+  margin: 0 auto max(calc(12px + var(--safe-bottom)), calc(var(--ui-toast-lift, 0px) + 10px));
+  padding: 6px 16px;
+  border-radius: 14px;
+  /* Inverted colours stand out in both light and dark mode. */
+  background: var(--text);
+  color: var(--bg);
+  box-shadow: var(--shadow);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.35;
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.ui-toast.ui-open { opacity: 1; transform: none; }
+.ui-toast.ui-toast-has-action { padding-right: 6px; }
+.ui-toast-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 6px 0;
+  overflow-wrap: anywhere;
+}
+.ui-toast-action {
+  flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--accent-soft);      /* light blue on the dark toast, dark blue on the light one */
+  font-size: 15px;
+  font-weight: 700;
+}
+.ui-toast-action:active { background: rgba(127, 127, 127, 0.25); }
+.ui-toast-action:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+
+/* ---------- reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .ui-backdrop,
+  .ui-dialog,
+  .ui-sheet,
+  .ui-toast,
+  .ui-progress-fill { transition: none !important; }
+  .ui-overlay-progress.ui-open > .ui-backdrop,
+  .ui-overlay-progress.ui-open > .ui-dialog { transition-delay: 0s; }
+  .ui-progress-bar.ui-indeterminate .ui-progress-fill {
+    animation: none;
+    width: 100%;
+    opacity: 0.35;
+  }
+}

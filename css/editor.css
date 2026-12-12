@@ -1,0 +1,344 @@
+/* Editing screens: corner editor (js/crop-view.js, screen "crop") and filters
+ * (js/filter-view.js, screen "filters"). Class prefix: ed-
+ *
+ * Colours come from the theme variables in styles.css, so light and dark mode both work. The only
+ * fixed colours are the few the corner editor draws ON the photo (scrim, handle fill, halo, loupe
+ * background): they must contrast with whatever was photographed, whatever the theme. They are
+ * defined here as variables and read by crop-view.js, so all colours stay in CSS. */
+
+/* ================= corner editor ================= */
+
+.ed-crop-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--card-2);
+  /* The padding is the safe area (notch side when the phone is sideways); crop-view.js keeps the
+     photo inside it. The canvases still cover the whole stage. */
+  padding: 0 var(--safe-right) 0 var(--safe-left);
+  touch-action: none;            /* a finger here drags handles: no scrolling, no zooming */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;   /* no long-press menu over the photo */
+  --ed-scrim: rgba(0, 0, 0, 0.45);
+  --ed-handle: #ffffff;
+  --ed-halo: rgba(0, 0, 0, 0.35);
+  --ed-loupe-bg: #000000;
+}
+
+/* Base (photo) and overlay (outline + handles) canvases; their pixel and CSS sizes are set in JS. */
+.ed-crop-canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+}
+.ed-crop-overlay {
+  touch-action: none;
+  cursor: crosshair;             /* desktop testing */
+}
+
+/* Magnifier: 120 px circle, moved with transform (no layout work while dragging). */
+.ed-loupe {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  box-shadow: var(--shadow);
+  pointer-events: none;
+  will-change: transform;
+  z-index: 2;
+}
+
+/* "Opening the photo…" / error panel over the stage. */
+.ed-status {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px max(24px, var(--safe-right)) 24px max(24px, var(--safe-left));
+  background: var(--card-2);
+  color: var(--muted);
+  text-align: center;
+}
+.ed-status-text { max-width: 26em; }
+
+/* Fixed height on purpose: a hint that grows or shrinks would resize the photo under the finger. */
+.ed-hint {
+  flex: 0 0 auto;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 max(16px, var(--safe-right)) 0 max(16px, var(--safe-left));
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.25;
+  text-align: center;
+}
+.ed-hint.ed-hint-bad {
+  color: var(--bad);
+  font-weight: 600;
+}
+
+.ed-crop-bar { align-items: center; }
+.ed-tool { position: relative; }
+.ed-tool-label { white-space: nowrap; }
+
+.ed-next {
+  flex: 0 0 auto;
+  min-width: 104px;
+  margin-left: 4px;
+}
+.ed-next .icon { width: 20px; height: 20px; }
+
+/* Phone held sideways (short screen): the tools move into a column on the right, so the photo gets
+   the screen's height instead of a thin strip between two bars. Next stays at the bottom right. */
+@media (orientation: landscape) and (max-height: 540px) {
+  .screen.ed-crop {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) calc(152px + var(--safe-right));
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "top top"
+      "stage hint"
+      "stage bar";
+  }
+  .ed-crop > .topbar { grid-area: top; }
+  .ed-crop-stage {
+    grid-area: stage;
+    /* Notch side on the left, home bar at the bottom; the column covers the right side. */
+    padding: 0 0 var(--safe-bottom) var(--safe-left);
+  }
+  /* The hint sits at the top of the column, just above the tools. Its height can't move the photo
+     here (the stage spans the whole column), so it may grow to two or more lines. */
+  .ed-crop > .ed-hint {
+    grid-area: hint;
+    height: auto;
+    min-height: 0;
+    align-items: flex-end;
+    justify-content: flex-start;
+    padding: 12px max(12px, var(--safe-right)) 6px 12px;
+    background: var(--card);
+    border-left: 1px solid var(--border);
+    font-size: 13px;
+    text-align: left;
+  }
+  .ed-crop-bar {
+    grid-area: bar;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    border-top: 0;
+    border-left: 1px solid var(--border);
+    padding: 2px max(8px, var(--safe-right)) calc(8px + var(--safe-bottom)) 8px;
+  }
+  /* Icon beside the label, one tool per row (44 px tall, the full column wide). */
+  .ed-crop-bar .ed-tool {
+    flex: 0 0 auto;
+    min-height: 44px;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 0 10px;
+    font-size: 14px;
+  }
+  .ed-crop-bar .ed-next {
+    min-width: 0;
+    margin: 6px 0 0;
+  }
+}
+
+/* ================= filters ================= */
+
+.ed-filter-main {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ed-preview {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  /* Safe area (notch side when the phone is sideways); filter-view.js fits the picture inside it. */
+  padding: 0 var(--safe-right) 0 var(--safe-left);
+  background: var(--card-2);
+}
+/* Exact CSS size is set by filter-view.js to fit the area while keeping the page's shape. */
+.ed-preview-canvas {
+  display: block;
+  flex: 0 0 auto;
+  border-radius: 4px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+
+.ed-preview-busy {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.ed-preview-busy .spinner {
+  width: 44px;
+  height: 44px;
+  border-width: 4px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+
+/* Preview problem: a small card at the bottom of the preview, so an older preview stays visible. */
+.ed-preview-msg {
+  position: absolute;
+  left: max(16px, var(--safe-left));
+  right: 16px;
+  bottom: 16px;
+  max-width: 420px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 16px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  color: var(--text);
+  text-align: center;
+}
+.ed-preview-msg .btn { min-height: 44px; }
+
+/* Controls and Save: one panel under the preview (a column beside it when the phone is sideways). */
+.ed-filter-side {
+  flex: 0 0 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+  border-top: 1px solid var(--border);
+}
+.ed-controls {
+  flex: 0 1 auto;
+  min-height: 0;
+  padding: 10px max(16px, var(--safe-right)) 2px max(16px, var(--safe-left));
+}
+
+/* Filter chips: share the row; scroll sideways if a narrow screen can't fit them. */
+.ed-chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding: 2px 0 6px;
+}
+.ed-chips::-webkit-scrollbar { display: none; }
+.ed-chip {
+  flex: 1 0 auto;
+  min-height: 44px;
+  padding: 0 12px;
+  touch-action: manipulation;    /* no double-tap zoom delay */
+}
+.ed-chip:disabled { opacity: 0.6; }
+
+.ed-slider + .ed-slider { margin-top: 2px; }
+/* The label row is 36 px; its Reset button keeps a 44 px tap target by reaching 4 px into the space
+   above and below (that slack gives the preview room now that Save has its own row). */
+.ed-slider-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+}
+.ed-slider-label {
+  font-size: 15px;
+  font-weight: 600;
+}
+.ed-slider-value {
+  min-width: 3.5ch;
+  color: var(--muted);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.ed-reset {
+  margin: -4px 0 -4px auto;
+  min-height: 44px;
+  touch-action: manipulation;
+}
+.ed-reset:disabled { visibility: hidden; }  /* keeps its space, so nothing shifts */
+.ed-range {
+  display: block;
+  height: 44px;                  /* touch target; the visible track stays thin */
+  margin: 0;                     /* the browser's 2 px margin pushed it past the panel's edge */
+  touch-action: manipulation;
+}
+.ed-range:disabled { opacity: 0.5; }
+
+/* Save: one big button at the bottom, under the thumb – the same spot as the corner editor's Next
+   (same bottom padding, so the two line up). While saving it shows a small spinner and stays fully
+   visible. A <footer>, so toasts appear above it rather than over it. */
+.ed-filter-bar {
+  border-top: 0;
+  background: transparent;
+  padding: 2px max(16px, var(--safe-right)) calc(12px + var(--safe-bottom)) max(16px, var(--safe-left));
+}
+.ed-save {
+  flex: 1 1 auto;
+  gap: 8px;
+}
+.ed-save[aria-busy="true"]:disabled { opacity: 1; }
+.ed-save .icon { width: 20px; height: 20px; }
+.ed-save-icon { display: inline-flex; }
+.ed-save-spinner {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+}
+
+/* Phone held sideways (short screen): controls and Save move to a column on the right. The
+   controls scroll if they must; Save stays pinned at the bottom right. */
+@media (orientation: landscape) and (max-height: 540px) {
+  .ed-filter-main { flex-direction: row; }
+  .ed-preview { padding-right: 0; } /* the column covers the right side */
+  .ed-filter-side {
+    /* Wide enough for the four filter chips on one row, so both sliders fit without scrolling. */
+    width: min(420px, max(50%, 380px));
+    border-top: 0;
+    border-left: 1px solid var(--border);
+  }
+  .ed-controls {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    padding: 8px max(16px, var(--safe-right)) 2px 16px;
+  }
+  .ed-chips {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+  .ed-chip { padding: 0 10px; } /* all four fit on one row in the column */
+  .ed-filter-bar {
+    padding: 4px max(16px, var(--safe-right)) calc(8px + var(--safe-bottom)) 16px;
+  }
+}

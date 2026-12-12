@@ -1,0 +1,162 @@
+/* Export screen (js/export-view.js). Prefix: exp-
+ * Colours come only from the CSS variables in styles.css, so light and dark mode both work.
+ * Every tappable thing is at least 44px tall. */
+
+.exp-content { max-width: 640px; margin: 0 auto; }   /* comfortable line length on iPad / landscape */
+.exp-loading { display: flex; justify-content: center; padding: 64px 0; }
+
+/* ---------- document summary ---------- */
+.exp-summary { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.exp-summary-icon {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.exp-summary-text { flex: 1 1 auto; min-width: 0; }
+.exp-doc-name { font-weight: 650; overflow-wrap: anywhere; }
+.exp-doc-meta { color: var(--muted); font-size: 14px; }
+.exp-empty { padding-top: 32px; }
+
+/* ---------- form sections ---------- */
+.exp-section { margin-top: 20px; }
+.exp-section > .field-label { margin-top: 0; }
+.exp-hint { color: var(--muted); font-size: 14px; line-height: 1.35; margin-top: 8px; }
+
+.exp-name-row { display: flex; align-items: center; gap: 8px; }
+.exp-name-row .input { flex: 1 1 auto; min-width: 0; }
+.exp-ext { flex: 0 0 auto; color: var(--muted); font-weight: 600; }
+
+/* Page size: "Fit to image" may wrap onto two lines on narrow phones; keep all buttons ≥ 44px. */
+.exp-segmented > button {
+  min-height: 44px;
+  padding: 4px 6px;
+  line-height: 1.15;
+  white-space: normal;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* ---------- quality list (native radio buttons, restyled) ---------- */
+.exp-options { display: flex; flex-direction: column; gap: 8px; }
+.exp-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+  cursor: pointer;                 /* also makes older iOS deliver taps on labels */
+  -webkit-user-select: none;
+  user-select: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.exp-option:active { background: var(--card-2); }
+.exp-option.exp-selected { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+
+.exp-radio {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  border-radius: 50%;
+  border: 2px solid var(--muted);
+  background: var(--card);
+  display: inline-grid;
+  place-content: center;
+  cursor: pointer;
+}
+.exp-radio::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent);
+  transform: scale(0);
+  transition: transform 0.15s ease-out;
+}
+.exp-radio:checked { border-color: var(--accent); }
+.exp-radio:checked::before { transform: scale(1); }
+.exp-radio:focus-visible { outline: 3px solid var(--accent-soft); outline-offset: 2px; }
+
+.exp-option-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.exp-option-label { font-weight: 600; }
+.exp-option-hint { color: var(--muted); font-size: 14px; line-height: 1.3; }
+.exp-estimate {
+  flex: 0 0 auto;
+  font-size: 15px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-align: right;
+}
+.exp-estimate.exp-pending { color: var(--muted); font-size: 14px; font-weight: 500; }
+
+.exp-warning {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border-left: 4px solid var(--warn);
+  background: var(--warn-soft);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+/* ---------- share pages as pictures (JPG files) ---------- */
+.exp-jpg { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); }
+
+/* ---------- bottom bar ---------- */
+.exp-bottombar .btn { flex: 1 1 auto; min-height: 52px; font-size: 17px; }
+
+/* ---------- result panel ---------- */
+.exp-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  padding: 28px 0 calc(16px + var(--safe-bottom));   /* no bottom bar here, so mind the home indicator */
+}
+.exp-result-icon {
+  width: 72px;
+  height: 72px;
+  margin-bottom: 8px;
+  border-radius: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.exp-result-icon .icon { width: 36px; height: 36px; stroke-width: 2.5; }
+.exp-result-title { font-size: 22px; outline: none; }
+.exp-result-name { max-width: 100%; font-weight: 600; overflow-wrap: anywhere; }
+.exp-result-meta { color: var(--muted); }
+.exp-result .exp-warning,
+.exp-result .exp-hint { width: 100%; max-width: 420px; text-align: left; }
+.exp-result-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 420px;
+  margin-top: 18px;
+}
+.exp-result-actions .btn { min-height: 52px; }
+/* "To keep it in the Files app…" right under the Share button it explains. */
+.exp-result .exp-share-hint { margin: -4px 0 2px; text-align: center; }
+.exp-change { margin-top: 4px; min-height: 44px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .exp-option, .exp-radio::before { transition: none; }
+}

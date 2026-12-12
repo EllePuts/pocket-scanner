@@ -8,6 +8,19 @@
   const errText = (err) => (err && (err.name && err.name !== 'Error' ? err.name + ': ' : '') + (err.message || '')) || String(err);
   /** A promise that fails after ms milliseconds (used so a test can never hang forever). */
   const timeout = (ms, message) => new Promise((_, reject) => setTimeout(() => reject(new Error(message)), ms));
+  // Time limits that pause while the app is in the background (js/timers.js); loaded early so a
+  // limit starts at once. Without it, a plain timer is used.
+  const timersReady = import('./timers.js').catch(() => null);
+  /** Rejects with a TimeoutError after ms of visible time. */
+  async function limit(promise, ms, message) {
+    const timers = await timersReady;
+    if (timers && timers.withTimeout) return timers.withTimeout(promise, ms, { message });
+    return Promise.race([promise, new Promise((_, reject) => setTimeout(() => {
+      const err = new Error(message);
+      err.name = 'TimeoutError';
+      reject(err);
+    }, ms))]);
+  }
 
   // ---------- small UI helpers ----------
   const autoList = $('#auto-checks');
@@ -76,6 +89,7 @@
     addCheck('homescreen', 'Opened from Home Screen').set(standalone ? 'ok' : 'warn', standalone ? 'Yes' : 'No',
       standalone ? '' : (ios ? 'See the tip above' : ''));
     $('#install-tip').hidden = standalone || !ios;
+    $('#camera-help-tab').hidden = !PWA.isIOSBrowserTab(); // the Safari-tab way to allow the camera
 
     const share = addCheck('share', 'Share sheet with files');
     let canShareFiles = false;
@@ -246,6 +260,7 @@
       return;
     }
     cam.btn.disabled = true; // a second tap while waiting would open a second camera stream
+    photoT.btn.disabled = true;
     cam.set('', 'Asking for permission…');
     try {
       stopCamera();
@@ -282,6 +297,106 @@
         cam.set('bad', 'Camera error: ' + errText(err));
       }
     } finally {
+      cam.btn.disabled = false;
+      photoT.btn.disabled = false;
+    }
+  };
+
+  // ---------- Test: full-size photo (ImageCapture.takePhoto) ----------
+  // The app takes its sharpest photos with takePhoto(). If that hung on this phone, every photo would
+  // wait for the app's 8 s limit, so measure a real one: time, picture size, EXIF orientation.
+  const PHOTO_LIMIT_MS = 8000;
+  const photoT = testUI('test-photo');
+
+  async function pictureSize(blob) {
+    try {
+      const bitmap = await createImageBitmap(blob);
+      const size = bitmap.width + '×' + bitmap.height;
+      bitmap.close();
+      return size;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  /** The EXIF orientation tag (1–8) of a JPEG, or null. Only the first 128 KB is read. */
+  async function exifOrientation(blob) {
+    try {
+      const view = new DataView(await blob.slice(0, 131072).arrayBuffer());
+      if (view.getUint16(0) !== 0xFFD8) return null;
+      let off = 2;
+      while (off + 10 <= view.byteLength) {
+        const marker = view.getUint16(off);
+        if ((marker & 0xFF00) !== 0xFF00 || marker === 0xFFDA) break; // image data starts: no more headers
+        if (marker === 0xFFE1 && view.getUint32(off + 4) === 0x45786966) { // APP1 "Exif"
+          const tiff = off + 10;
+          const little = view.getUint16(tiff) === 0x4949;
+          const ifd = tiff + view.getUint32(tiff + 4, little);
+          const count = view.getUint16(ifd, little);
+          for (let i = 0; i < count; i++) {
+            const entry = ifd + 2 + i * 12;
+            if (view.getUint16(entry, little) === 0x0112) return view.getUint16(entry + 8, little);
+          }
+          return null;
+        }
+        off += 2 + view.getUint16(off + 2);
+      }
+    } catch (e) { /* not a JPEG header we can read */ }
+    return null;
+  }
+
+  photoT.btn.onclick = async () => {
+    if (!('ImageCapture' in window)) {
+      photoT.set('warn', 'Not available on this phone. The app uses a picture from the video instead.');
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      photoT.set('bad', 'Camera not available here. Open the app from its https:// address.');
+      return;
+    }
+    $('#camera-help').hidden = true;
+    photoT.btn.disabled = true;
+    cam.btn.disabled = true;
+    photoT.set('', 'Starting the camera…');
+    try {
+      stopCamera(); // the camera test may still be showing its preview
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+        audio: false,
+      });
+      video.srcObject = stream; // like the app: the photo is taken while the preview runs
+      camBox.hidden = false;
+      await video.play().catch(() => {});
+      await new Promise((r) => setTimeout(r, 600)); // let the exposure settle
+      photoT.set('', 'Taking a full-size photo…');
+      const track = stream.getVideoTracks()[0];
+      const t0 = performance.now();
+      let blob;
+      try {
+        blob = await limit(new ImageCapture(track).takePhoto(), PHOTO_LIMIT_MS, 'No photo after 8 s');
+      } catch (err) {
+        if (err && err.name === 'TimeoutError') {
+          photoT.set('bad', 'Hung: no photo after 8 s. The app then uses a picture from the video instead.');
+          return;
+        }
+        throw err;
+      }
+      const seconds = ((performance.now() - t0) / 1000).toFixed(1);
+      const size = await pictureSize(blob);
+      const orientation = await exifOrientation(blob);
+      const bytes = blob.size >= 1048576 ? mb(blob.size) : Math.max(1, Math.round(blob.size / 1024)) + ' KB';
+      photoT.set('ok', 'Works: ' + (size ? size + ', ' : '') + bytes + ' in ' + seconds + ' s' +
+        (orientation ? ', EXIF orientation ' + orientation : ''));
+    } catch (err) {
+      if (err && (err.name === 'NotAllowedError' || err.name === 'SecurityError')) {
+        photoT.set('bad', 'Camera permission was denied.');
+        $('#camera-help').hidden = false;
+      } else {
+        photoT.set('bad', 'Failed: ' + errText(err));
+      }
+    } finally {
+      stopCamera();
+      photoT.btn.disabled = false;
       cam.btn.disabled = false;
     }
   };
