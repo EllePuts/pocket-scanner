@@ -17,7 +17,7 @@
  * A file that sends nothing for FETCH_STALL_MS is given up: the install fails cleanly (instead of
  * "Getting ready..." forever) and js/pwa.js tries again when the app comes back or goes online.
  */
-const VERSION = '0.2.0';
+const VERSION = '0.2.1';
 const VENDOR_VERSION = '1';
 
 const SHELL_CACHE = 'pocket-scanner-shell-' + VERSION;
@@ -109,18 +109,18 @@ const ASSET_BYTES = {
   'js/app.js': 14872,
   'js/camera-view.js': 92704,
   'js/camera.js': 17667,
-  'js/check.js': 26825,
+  'js/check.js': 27154,
   'js/config.js': 1941,
   'js/crop-view.js': 41678,
   'js/cv-client.js': 24713,
   'js/cv-core.js': 55545,
   'js/cv-worker.js': 18169,
   'js/db.js': 27972,
-  'js/document-view.js': 57318,
+  'js/document-view.js': 57592,
   'js/events.js': 768,
   'js/export-view.js': 44944,
   'js/filter-view.js': 25256,
-  'js/home-view.js': 17768,
+  'js/home-view.js': 18253,
   'js/images.js': 27623,
   'js/importer.js': 12937,
   'js/page-view.js': 38793,
@@ -132,7 +132,7 @@ const ASSET_BYTES = {
   'js/share.js': 9254,
   'js/timers.js': 3735,
   'js/ui.js': 42038,
-  'js/undo.js': 9237,
+  'js/undo.js': 9865,
   'manifest.webmanifest': 618,
   'styles.css': 12989,
   'vendor/licenses/README.txt': 537,
@@ -187,9 +187,15 @@ async function precache() {
   const vendorTodo = [];
   for (const url of VENDOR_ASSETS) if (!(await vendor.match(url))) vendorTodo.push(url);
   // Everything this download will really fetch, so the percentage is about bytes, not files.
-  const expectedBytes = SHELL_ASSETS.concat(vendorTodo).reduce((sum, url) => sum + assetBytes(url), 0);
+  // A first download that is tried again (after a stop) counts the libraries it already saved as
+  // done, so the percentage carries on from where it was instead of starting again at 0%. An app
+  // update only counts what it really fetches (the libraries are normally all there already).
+  const sizeOf = (urls) => urls.reduce((sum, url) => sum + assetBytes(url), 0);
+  const vendorKept = VENDOR_ASSETS.filter((url) => !vendorTodo.includes(url));
+  const carried = update ? 0 : sizeOf(vendorKept);
+  const expectedBytes = sizeOf(SHELL_ASSETS.concat(vendorTodo)) + carried;
   let done = 0;    // files finished (or skipped), out of total
-  let bytes = 0;   // bytes arrived so far, including the file coming in right now
+  let bytes = carried; // bytes arrived so far (plus libraries saved by an earlier try), including the file coming in now
   let lastSent = 0;
   const progress = (force) => {
     const now = Date.now();

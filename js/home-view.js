@@ -182,6 +182,15 @@ export function createView(root, app) {
     // Take the card away at once; the 'docs-changed' refresh confirms it.
     docs = docs.filter((d) => d.id !== doc.id);
     if (active) renderList();
+    // The focused card is gone: give keyboard/VoiceOver focus a place again (the screen's heading)
+    // instead of leaving it on nothing.
+    if (active && (!document.activeElement || document.activeElement === document.body || !document.activeElement.isConnected)) {
+      const heading = root.querySelector('h1');
+      if (heading) {
+        heading.setAttribute('tabindex', '-1');
+        try { heading.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+      }
+    }
     // Home has no Undo button, so this toast is the only way back: keep it up a little longer.
     // Once this toast has gone unused, the deleted pages are freed (dropWhenToastGone).
     ui.toast('Document deleted', {

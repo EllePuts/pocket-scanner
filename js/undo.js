@@ -217,6 +217,23 @@ export function drop(seq) {
   return true;
 }
 
+/**
+ * Forget every step of one document without running them, e.g. once a deleted document can no longer
+ * be brought back: its older steps (Rotate, Edit page, Delete page…) keep pages and images stored but
+ * nothing can reach them any more. Emits 'undo-changed' once. Returns how many steps were dropped.
+ */
+export function dropDoc(docId) {
+  if (docId == null) return 0;
+  const dropped = [];
+  for (let i = stack.length - 1; i >= 0; i--) {
+    if (stack[i].docId === docId) dropped.unshift(...stack.splice(i, 1));
+  }
+  if (!dropped.length) return 0;
+  notify();
+  release(dropped, 'drop');
+  return dropped.length;
+}
+
 /** Forget every step. Emits 'undo-changed'. */
 export function clear() {
   const dropped = stack.splice(0, stack.length);

@@ -449,7 +449,10 @@ export function dropWhenToastGone(app, target) {
   return (reason) => {
     if (reason === 'action' || !target) return;
     const { undo } = app.services;
-    if (typeof undo.drop === 'function') undo.drop(target.seq);
+    // All of the deleted document's steps are unreachable now (its screen is gone), so drop every one:
+    // older Rotate / Edit page / Delete page steps would otherwise keep their pages stored.
+    if (typeof undo.dropDoc === 'function') undo.dropDoc(target.docId);
+    else if (typeof undo.drop === 'function') undo.drop(target.seq);
   };
 }
 

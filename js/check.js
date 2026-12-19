@@ -4,7 +4,7 @@
   const $ = (sel) => document.querySelector(sel);
   const report = {}; // collected for "Copy report"
   const abs = (path) => new URL(path, document.baseURI).href;
-  const mb = (n) => (n / 1048576).toFixed(1) + ' MB';
+  const mb = (n) => (n / 1e6).toFixed(1) + ' MB'; // 1000-based, like Settings and the Files app
   const errText = (err) => (err && (err.name && err.name !== 'Error' ? err.name + ': ' : '') + (err.message || '')) || String(err);
   /** A promise that fails after ms milliseconds (used so a test can never hang forever). */
   const timeout = (ms, message) => new Promise((_, reject) => setTimeout(() => reject(new Error(message)), ms));
@@ -192,13 +192,15 @@
 
     PWA.on('progress', (d) => {
       box.hidden = false;
-      bar.style.width = Math.round((d.done / d.total) * 100) + '%';
+      // By size, like Settings (the libraries are 25 of the 26 MB, so counting files was far off).
+      const share = d.expectedBytes > 0 ? Math.min(1, (d.bytes || 0) / d.expectedBytes) : d.done / d.total;
+      bar.style.width = Math.round(Math.min(share, d.done < d.total ? 0.99 : 1) * 100) + '%';
+      const amount = d.expectedBytes > 0 ? mb(d.bytes || 0) + ' of ' + mb(d.expectedBytes) : 'file ' + d.done + ' of ' + d.total;
       if (d.update) {
-        text.textContent = 'Downloading an update: file ' + d.done + ' of ' + d.total;
+        text.textContent = 'Downloading an update: ' + amount;
         return; // the current version keeps working offline meanwhile
       }
-      text.textContent = 'Saving for offline use: file ' + d.done + ' of ' + d.total + ' (' + mb(d.bytes) +
-        '). Keep the app open with the screen on.';
+      text.textContent = 'Saving for offline use: ' + amount + '. Keep the app open with the screen on.';
       row.set('warn', 'Downloading', d.done + ' of ' + d.total + ' files');
       awakeBtn.hidden = !('wakeLock' in navigator) || PWA.isAwake();
     });

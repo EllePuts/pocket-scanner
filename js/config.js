@@ -1,7 +1,7 @@
 /* Shared constants for Pocket Scanner. Change numbers here, not inside modules. */
 
 /** The app's version, shown in Settings. dev-tools/build-sw.js keeps it equal to VERSION in sw.js. */
-export const APP_VERSION = '0.2.0';
+export const APP_VERSION = '0.2.1';
 
 export const MAX_SIDE = 3200;           // long edge of stored originals and processed pages (px)
 export const DETECT_FRAME_SIDE = 400;   // long edge of live-camera frames sent for edge detection
